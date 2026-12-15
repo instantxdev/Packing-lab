@@ -22,6 +22,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 /* ───────── 하늘 ───────── */
+/* 첫 로딩 화면 */
+#loader {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+  background: linear-gradient(180deg, #8cc4df 0%, #b6daea 28%, #dcebe2 48%, #f4e8c6 60%, #f2dcaa 74%);
+  transition: opacity .6s ease, visibility 0s .6s;
+}
+body:not(.loading) #loader { opacity: 0; visibility: hidden; }
+/* 금방 끝나면 로딩 표시가 깜빡이지 않도록 살짝 늦게 등장 */
+.ld-inner { text-align: center; color: #24412f; opacity: 0; animation: ldIn .4s .35s forwards; }
+.ld-bear { width: 64px; height: 64px; animation: ldHop .9s ease-in-out infinite; }
+.ld-inner p { margin: 10px 0 0; font-size: 15px; font-weight: 700; letter-spacing: .02em; }
+.ld-dots i { font-style: normal; animation: ldDot 1.2s infinite; }
+.ld-dots i:nth-child(2) { animation-delay: .2s; }
+.ld-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes ldIn { to { opacity: 1; } }
+@keyframes ldHop { 50% { transform: translateY(-10px) rotate(-6deg); } }
+@keyframes ldDot { 0%, 60%, 100% { opacity: .2; } 30% { opacity: 1; } }
+/* 위치가 잡히기 전 2D 배낭이 보이지 않도록 */
+body.loading #pack, body.loading #packShadow { visibility: hidden; }
+
 #sky {
   position: fixed; inset: 0; z-index: 0; overflow: hidden;
   background: linear-gradient(180deg, #8cc4df 0%, #b6daea 28%, #dcebe2 48%, #f4e8c6 60%, #f2dcaa 74%);

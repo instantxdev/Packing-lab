@@ -1169,6 +1169,9 @@
   updateWeights(false);
 
   applyCam(IDENTITY, 0);
+  // 장면이 실제로 한 번 그려진 뒤 로딩 화면을 걷어내고 인트로 시작
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  body.classList.remove('loading');
   if (reduceMotion) {
     shadow.classList.add('on');
     applyCam(finalCamera(), 0);
