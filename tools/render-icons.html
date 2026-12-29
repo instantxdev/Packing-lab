@@ -1,0 +1,32 @@
+<!DOCTYPE html><meta charset="utf-8"><title>장비 아이콘 렌더러</title>
+<!-- gear3d.js 모델을 아이콘 이미지로 굽는 개발용 페이지. 모델을 고쳤으면 tools/render-icons.py 를 실행 -->
+<style>body{background:#e9e2cb;margin:10px}img{width:150px;background:#fffdf4;border-radius:30px;margin:4px}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { buildGear } from '../gear3d.js';
+const S = 192, r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+r.setSize(S * 2, S * 2); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.1;
+r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+// 금속이 비칠 하늘·땅 환경
+const env = new THREE.Scene(); env.add(new THREE.Mesh(new THREE.SphereGeometry(5, 32, 16), new THREE.ShaderMaterial({ side: 1, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;void main(){float y=normalize(p).y;vec3 c=mix(vec3(.42,.5,.34),vec3(.85,.94,1.),smoothstep(-.15,.25,y));c+=vec3(3.,2.7,2.1)*smoothstep(.86,.97,dot(normalize(p),normalize(vec3(.6,.7,.5))));gl_FragColor=vec4(c,1.);}' })));
+const envTex = new THREE.PMREMGenerator(r).fromScene(env).texture;
+const YAW = { water: .25, gas: .3, cook: -.35, food: -.35, aid: -.4, shelter: -.35, shelter1: -.62, shelter2: -.4, sleep: 0, mat: -.6, foam: -.6, light: -.5, chair: -.5, pole: 0, wear: -.3 };
+const cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high';
+for (const cat of ['shelter','shelter1','shelter2','sleep','mat','foam','stove','cook','gas','light','water','wear','chair','aid','food','pole','etc']) {
+  const sc = new THREE.Scene(); sc.environment = envTex; sc.environmentIntensity = .75;
+  const sun = new THREE.DirectionalLight(0xfff0d6, 2.3); sun.position.set(2, 3, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.001; sun.shadow.normalBias = .004;
+  Object.assign(sun.shadow.camera, { left: -.6, right: .6, top: .6, bottom: -.6 }); sc.add(sun);
+  const g = buildGear(cat); g.rotation.y = YAW[cat] ?? -.3; sc.add(g); sc.updateMatrixWorld(true);
+  const cam = new THREE.OrthographicCamera(), dir = new THREE.Vector3(0, .42, 1).normalize();
+  // 카메라에서 본 실제 정점 범위로 꽉 차게
+  cam.position.copy(dir).multiplyScalar(4); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
+  const b = new THREE.Box3(), v = new THREE.Vector3();
+  g.traverse(m => { if (m.isMesh) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) b.expandByPoint(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).applyMatrix4(cam.matrixWorldInverse)); } });
+  const m = b.getCenter(new THREE.Vector3()), h = Math.max(b.max.x - b.min.x, b.max.y - b.min.y) * .53;
+  Object.assign(cam, { left: m.x - h, right: m.x + h, top: m.y + h, bottom: m.y - h, near: .1, far: 10 }); cam.updateProjectionMatrix();
+  r.render(sc, cam); c.clearRect(0, 0, S, S); c.drawImage(r.domElement, 0, 0, S, S);
+  const im = new Image(); im.id = cat; im.className = 'icon'; im.src = cv.toDataURL('image/webp', .9); document.body.append(im);
+}
+document.title = 'done';
+</script>

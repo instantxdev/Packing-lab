@@ -1,4 +1,7 @@
 // PACKING LAB – 메인 스크립트 (ES 모듈)
+import { rng, paintClouds, paintMountains, paintForestFar, paintForestNear, paintGround, paintFrontGrass } from './scene.js';
+import { packUrl, readPackHash, packCard, artOf } from './share.js';
+
   /* ───────── 유틸 ───────── */
   const $ = (s, r = document) => r.querySelector(s);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -22,63 +25,65 @@
     if (c < 0xac00 || c > 0xd7a3) return word + withoutB;
     return word + ((c - 0xac00) % 28 ? withB : withoutB);
   };
-  function rng(seed) {
-    return () => {
-      seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
 
   /* ───────── 데이터 ───────── */
   const CATS = {
-    shelter: { label: '텐트·타프', icon: 'ic-tent' },
-    sleep: { label: '침낭', icon: 'ic-bag' },
-    mat: { label: '매트', icon: 'ic-mat' },
-    stove: { label: '버너', icon: 'ic-stove' },
-    cook: { label: '코펠·식기', icon: 'ic-pot' },
-    gas: { label: '연료', icon: 'ic-gas' },
-    light: { label: '조명', icon: 'ic-lamp' },
-    water: { label: '물·정수', icon: 'ic-bottle' },
-    wear: { label: '의류', icon: 'ic-jacket' },
-    chair: { label: '체어·테이블', icon: 'ic-chair' },
-    aid: { label: '구급·위생', icon: 'ic-aid' },
-    food: { label: '식량', icon: 'ic-food' },
-    pole: { label: '트레킹폴', icon: 'ic-pole' },
-    etc: { label: '기타', icon: 'ic-pouch' },
+    shelter: { label: '텐트·타프' },
+    sleep: { label: '침낭' },
+    mat: { label: '매트' },
+    foam: { label: '발포매트' },
+    stove: { label: '버너' },
+    cook: { label: '코펠·식기' },
+    gas: { label: '연료' },
+    light: { label: '조명' },
+    water: { label: '물·정수' },
+    wear: { label: '의류' },
+    chair: { label: '체어·테이블' },
+    aid: { label: '구급·위생' },
+    food: { label: '식량' },
+    pole: { label: '트레킹폴' },
+    etc: { label: '기타' },
   };
   const cat = g => CATS[g.cat] || CATS.etc;
-  // 기본 장비 – 같은 종류 장비들의 평균 무게(g, 5g 단위)
+  // x: 장비 객체 또는 분류 이름
+  const gearImg = x => `assets/gear/${typeof x === 'string' ? x : CATS[x.cat] ? artOf(x) : 'etc'}.webp`;
+  // 장비 그림 (tools/render-icons.py 로 gear3d.js 모델을 구운 이미지)
+  const icon = (c, cls = '') => `<img class="gi ${cls}" src="${gearImg(c)}" alt="" width="48" height="48" draggable="false">`;
+  // 기본 장비 – 많이 쓰는 실제 제품의 무게(g, 5g 단위)
   const SEED = [
-    ['솔로 돔 텐트', 'shelter', 1300],
-    ['구스다운 침낭', 'sleep', 900],
-    ['에어 매트', 'mat', 450],
+    ['더블월 텐트', 'shelter', 1470],
+    ['구스다운 침낭', 'sleep', 965],
+    ['에어 매트', 'mat', 370],
     ['미니 가스버너', 'stove', 85],
-    ['티타늄 코펠', 'cook', 120],
+    ['티타늄 코펠', 'cook', 105],
     ['이소가스 230g', 'gas', 370],
-    ['헤드랜턴', 'light', 85],
+    ['헤드랜턴', 'light', 90],
     ['생수 500ml', 'water', 500],
-    ['경량 다운 재킷', 'wear', 350],
-    ['경량 체어', 'chair', 900],
-    ['구급 파우치', 'aid', 150],
+    ['경량 다운 재킷', 'wear', 370],
+    ['경량 체어', 'chair', 895],
+    ['구급 파우치', 'aid', 165],
     ['1박 행동식', 'food', 600],
-    ['트레킹 폴 (2개)', 'pole', 500],
+    ['트레킹 폴 (2개)', 'pole', 510],
     ['파우치·소품', 'etc', 120],
+    ['발포매트', 'foam', 410],
+    ['싱글월 텐트', 'shelter', 1340],
   ];
   // 지금까지의 기본값 → 저장된 장비가 그대로면 새 기본값으로 교체 (직접 고친 값은 유지)
   const OLD_SEED = {
-    g1: [['솔로 돔 텐트'], [1450, 1290]],
-    g2: [['구스다운 침낭', '구스다운 침낭 (-6℃)'], [1180, 884]],
-    g3: [['에어 매트'], [480, 370]],
+    g1: [['솔로 돔 텐트'], [1450, 1290, 1300, 1070]],
+    g2: [['구스다운 침낭', '구스다운 침낭 (-6℃)'], [1180, 884, 900]],
+    g3: [['에어 매트'], [480, 450]],
     g4: [['미니 가스버너'], [88, 73]],
-    g5: [['티타늄 코펠', '티타늄 코펠 750ml'], [165, 103]],
+    g5: [['티타늄 코펠', '티타늄 코펠 750ml'], [165, 103, 120]],
     g6: [['이소가스 230', '이소가스 227g'], [360, 371]],
-    g7: [['헤드랜턴'], [75, 88]],
+    g7: [['헤드랜턴'], [75, 88, 85]],
     g8: [['물통 1L', '물통 1L (물 포함)'], [180, 177, 1177]],
-    g9: [['경량 다운 재킷'], [320, 369]],
-    g10: [['경량 체어'], [890, 893]],
-    g13: [['트레킹 폴 (2개)'], [460, 479]],
+    g9: [['경량 다운 재킷'], [320, 369, 350]],
+    g10: [['경량 체어'], [890, 893, 900]],
+    g13: [['트레킹 폴 (2개)'], [460, 479, 500]],
+    g11: [[], [150]],
+    g15: [[], [400]],
+    g16: [[], [580]],
   };
   const STORE = 'packing-lab:v1';
   // 인트로 타임라인 (ms)
@@ -91,6 +96,7 @@
   // 개발용: ?debugT=5600 처럼 넣으면 인트로를 그 시점에 멈춰서 보여줌
   const FREEZE = (() => { const v = new URLSearchParams(location.search).get('debugT'); return v == null ? null : Number(v); })();
 
+  const seedGear = i => ({ id: 'g' + (i + 1), name: SEED[i][0], cat: SEED[i][1], weight: SEED[i][2] });
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(STORE));
@@ -101,15 +107,27 @@
           if (old[1].includes(g.weight)) g.weight = seed[2];
           if (old[0].includes(g.name)) g.name = seed[0];
         }
+        // 발포매트 분류 추가 (한 번만): 이미 등록해 둔 게 있으면 분류만 바꾸고, 없으면 새로 넣기
+        if (!(s.seedV >= 2)) {
+          for (const g of s.gear) if (g.cat === 'mat' && /발포/.test(g.name)) g.cat = 'foam';
+          if (!s.gear.some(g => g.cat === 'foam' || g.id === 'g15')) s.gear.splice(s.gear.findIndex(g => g.cat === 'mat') + 1 || s.gear.length, 0, seedGear(14));
+        }
+        // 텐트를 싱글월·더블월로 나눔 (한 번만): 솔로 돔 텐트는 위에서 더블월로 바뀌고, 싱글월을 그 앞에 추가
+        if (!(s.seedV >= 3) && !s.gear.some(g => g.id === 'g16' || g.name === SEED[15][0])) s.gear.splice(Math.max(0, s.gear.findIndex(g => g.cat === 'shelter')), 0, seedGear(15));
         const ids = new Set(s.gear.map(g => g.id));
         return {
           gear: s.gear,
           packed: (s.packed || []).filter(id => ids.has(id)),
           packWeight: Number.isFinite(s.packWeight) ? s.packWeight : 1100,
+          seedV: 3,
         };
       }
     } catch (e) { /* 저장값이 깨졌으면 기본값 */ }
-    return { gear: SEED.map(([name, c, weight], i) => ({ id: 'g' + (i + 1), name, cat: c, weight })), packed: [], packWeight: 1100 };
+    const gear = SEED.map((_, i) => seedGear(i));
+    const [foam, single] = gear.splice(14);
+    gear.splice(3, 0, foam); // 발포매트는 에어 매트 옆에
+    gear.unshift(single);
+    return { gear, packed: [], packWeight: 1100, seedV: 3 };
   }
   const state = load();
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) { /* 저장 불가 무시 */ } };
@@ -124,6 +142,10 @@
     return [...m].map(([id, n]) => ({ id, n, g: gearById(id) })).filter(x => x.g);
   };
   const gearSum = () => state.packed.reduce((s, id) => s + (gearById(id)?.weight || 0), 0);
+  // 소모품(물·식량·연료)은 베이스웨이트에서 뺀다 — 백패커들이 배낭을 비교하는 표준 기준
+  const CONS_CATS = new Set(['water', 'food', 'gas']);
+  const consSum = () => state.packed.reduce((s, id) => { const g = gearById(id); return s + (g && CONS_CATS.has(g.cat) ? g.weight : 0); }, 0);
+  const baseOf = (items, packW) => packW + items.reduce((s, it) => s + (CONS_CATS.has(it.cat) ? 0 : it.weight * (it.n || 1)), 0);
 
   /* ───────── DOM ───────── */
   const body = document.body;
@@ -133,6 +155,7 @@
   const introTitle = $('#introTitle');
   const list = $('#gearList'), panel = $('#panel'), tags = $('#tags'), toastEl = $('#toast');
   const departBtn = $('#departBtn');
+  const wBase = $('#wBase'), wCons = $('#wCons');
   const hud = $('#hud'), wTier = $('#wTier'), wBar = $('#wBar'), stats = $('#stats');
   const wTotal = $('#wTotal'), wGear = $('#wGear'), wCount = $('#wCount'), bagW = $('#bagW');
   const form = $('#newForm');
@@ -146,7 +169,7 @@
     const bpH = clamp(Math.min(H * 0.3, W * 0.42), 150, 300); // 배낭 요소 높이 (위쪽 여유 포함)
     const bpW = bpH * 200 / 276;
     L = {
-      W, H, mobile, panelW, bpH, bpW,
+      W, H, sceneH: H, mobile, panelW, bpH, bpW,
       bearH: bpH * 1.35,   // 3D 곰 키
       packH: bpH * .9,     // 3D 배낭 높이 (뚜껑 포함)
       horizonY: H * (mobile ? 0.56 : 0.58),
@@ -210,171 +233,14 @@
   }
 
   /* ───────── 자연 장면 생성 ───────── */
-  function frameSvg(svg, y0, y1) {
-    const { X0, Wd } = L;
-    svg.setAttribute('viewBox', `${f1(X0)} ${f1(y0)} ${f1(Wd)} ${f1(y1 - y0)}`);
-    svg.setAttribute('preserveAspectRatio', 'none');
-    Object.assign(svg.style, { left: X0 + 'px', top: y0 + 'px', width: Wd + 'px', height: (y1 - y0) + 'px' });
-  }
-
-  function pine(x, base, h, w) {
-    const tiers = [[0, .5, .3], [.2, .76, .42], [.42, .98, .52]];
-    let d = '', s = '';
-    for (const [a, b, hw] of tiers) {
-      const top = base - h + a * h, bot = base - h + b * h * .94, half = w * hw;
-      d += `M${f1(x)} ${f1(top)}L${f1(x + half)} ${f1(bot)}Q${f1(x)} ${f1(bot + half * .2)} ${f1(x - half)} ${f1(bot)}Z`;
-      s += `M${f1(x)} ${f1(top)}L${f1(x - half)} ${f1(bot)}Q${f1(x - half * .5)} ${f1(bot + half * .14)} ${f1(x)} ${f1(bot + half * .2)}Z`;
-    }
-    return { d, s };
-  }
-  const circ = (cx, cy, r) => `M${f1(cx - r)} ${f1(cy)}a${f1(r)} ${f1(r)} 0 1 0 ${f1(2 * r)} 0a${f1(r)} ${f1(r)} 0 1 0 ${f1(-2 * r)} 0Z`;
-  function roundTree(x, base, h, r) {
-    const R = h * .27;
-    let d = circ(x, base - h * .62, R) + circ(x - R * .7, base - h * .46, R * .8) + circ(x + R * .72, base - h * .48, R * .82);
-    if (r() > .4) d += circ(x + R * .1, base - h * .8, R * .7);
-    return { d, hi: circ(x + R * .35, base - h * .7, R * .55), trunk: `M${f1(x - h * .03)} ${f1(base - h * .35)}h${f1(h * .06)}V${f1(base)}h${f1(-h * .06)}Z` };
-  }
-  function tuft(x, y, s, r) {
-    let d = '';
-    const n = 3 + ((r() * 3) | 0);
-    for (let i = 0; i < n; i++) {
-      const a = (r() - .5) * 1.1, len = s * (.55 + r() * .6);
-      const bx = x + (i - (n - 1) / 2) * s * .12;
-      const tx = bx + Math.sin(a) * len, ty = y - Math.cos(a) * len;
-      const cx = bx + Math.sin(a) * len * .25, cy = y - len * .55, w = s * .07;
-      d += `M${f1(bx - w)} ${f1(y)}Q${f1(cx)} ${f1(cy)} ${f1(tx)} ${f1(ty)}Q${f1(cx + w * .6)} ${f1(cy)} ${f1(bx + w)} ${f1(y)}Z`;
-    }
-    return d;
-  }
-
+  // 그림은 scene.js, 여기서는 해상도만 정한다. 확대되는 땅은 조금 더 촘촘하게.
   function buildScene() {
-    const { W, H, X0, Wd, Hd, horizonY: hz, groundY, bpH, bpW, dropX } = L;
-    const X1 = X0 + Wd;
-
-    // 산 (원경 레이어)
-    {
-      const r = rng(11), y0 = hz - H * .26, y1 = hz + 6;
-      const ridge = (amp, color, k) => {
-        const ph = [r() * 6, r() * 6, r() * 6];
-        let d = `M${f1(X0)} ${f1(y1)}`;
-        for (let x = X0; x <= X1 + 12; x += 12) {
-          const u = x / W * k;
-          const y = hz - amp * (.5 + .27 * Math.sin(u * 5.1 + ph[0]) + .16 * Math.sin(u * 11.3 + ph[1]) + .08 * Math.abs(Math.sin(u * 23 + ph[2])));
-          d += `L${f1(x)} ${f1(y)}`;
-        }
-        return `<path d="${d}L${f1(X1)} ${f1(y1)}Z" fill="${color}"/>`;
-      };
-      const m = $('#mountains');
-      frameSvg(m, y0, y1);
-      m.innerHTML = `<defs><linearGradient id="mHaze" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f4ecd2" stop-opacity="0"/><stop offset="1" stop-color="#f4ecd2" stop-opacity=".7"/></linearGradient></defs>`
-        + ridge(H * .21, '#b6cfd6', 1) + ridge(H * .12, '#a3c4bb', 1.4)
-        + `<rect x="${f1(X0)}" y="${f1(hz - H * .12)}" width="${f1(Wd)}" height="${f1(H * .12 + 6)}" fill="url(#mHaze)"/>`;
-    }
-
-    // 먼 숲
-    {
-      const r = rng(23), y0 = hz - H * .18, y1 = hz + H * .03;
-      let back = '', front = ['', '', ''], shade = '';
-      for (let x = X0; x < X1; x += H * (.011 + r() * .012)) {
-        back += pine(x, hz - H * .004 + r() * H * .004, H * (.05 + r() * .045), H * .03 * (.8 + r() * .4)).d;
-      }
-      for (let x = X0; x < X1; x += H * (.014 + r() * .016)) {
-        const h = H * (.06 + r() * .07), p = pine(x, hz + r() * H * .012, h, h * (.42 + r() * .12));
-        front[(r() * 3) | 0] += p.d; shade += p.s;
-      }
-      const el = $('#forestFar');
-      frameSvg(el, y0, y1);
-      el.innerHTML = `<path d="${back}" fill="#a9c6b3"/>`
-        + `<path d="${front[0]}" fill="#7fa58e"/><path d="${front[1]}" fill="#88ad95"/><path d="${front[2]}" fill="#769c85"/>`
-        + `<path d="${shade}" fill="#1c3a28" opacity=".12"/>`;
-    }
-
-    // 가까운 숲 (양옆을 감싸는 큰 나무)
-    {
-      const r = rng(37), y0 = hz - H * .4, y1 = hz + H * .1;
-      const trees = [];
-      const add = (x, scale) => {
-        const h = H * (.16 + r() * .15) * scale, base = hz + H * (.012 + r() * .045) * scale;
-        trees.push({ x, h, base, round: r() < .32, tone: r() });
-      };
-      for (let x = X0; x < W * .2; x += H * (.035 + r() * .03)) add(x + r() * 10, 1);
-      for (let x = W * .8; x < X1; x += H * (.035 + r() * .03)) add(x + r() * 10, 1);
-      [.28, .55, .64, .71].forEach(k => add(W * k, .5)); // 배낭 뒤로 보이는 작은 나무
-      trees.sort((a, b) => a.base - b.base);
-      let out = '';
-      for (const t of trees) {
-        if (t.round) {
-          const p = roundTree(t.x, t.base, t.h, r);
-          out += `<path d="${p.trunk}" fill="#5a4330"/><path d="${p.d}" fill="${t.tone < .5 ? '#4f8545' : '#5a9150'}"/><path d="${p.hi}" fill="#7bb065" opacity=".55"/>`;
-        } else {
-          const p = pine(t.x, t.base, t.h, t.h * (.4 + r() * .1));
-          out += `<path d="M${f1(t.x - t.h * .025)} ${f1(t.base - t.h * .12)}h${f1(t.h * .05)}V${f1(t.base)}h${f1(-t.h * .05)}Z" fill="#4a3626"/>`
-            + `<path d="${p.d}" fill="${['#2f5e43', '#36684a', '#3d7350'][(t.tone * 3) | 0]}"/><path d="${p.s}" fill="#0f2a18" opacity=".22"/>`;
-        }
-      }
-      const el = $('#forestNear');
-      frameSvg(el, y0, y1);
-      el.innerHTML = out;
-    }
-
-    // 초원
-    {
-      const r = rng(51), y0 = hz - 2, y1 = Hd;
-      const n = clamp((W * H) / 1500, 380, 1300) | 0;
-      const cols = ['', '', '', ''];
-      for (let i = 0; i < n; i++) {
-        const y = hz + (y1 - hz) * Math.pow(r(), 1.8), x = X0 + r() * Wd;
-        cols[(r() * 4) | 0] += tuft(x, y, 2 + (y - hz) * .06, r);
-      }
-      // 배낭 주변 잔디는 더 촘촘하게
-      for (let i = 0; i < 90; i++) {
-        const x = dropX + (r() - .5) * bpW * 4.5, y = groundY + (r() - .35) * bpH * .7;
-        cols[(r() * 4) | 0] += tuft(x, y, 2 + (y - hz) * .06, r);
-      }
-      let patches = '';
-      for (let i = 0; i < 70; i++) {
-        const y = hz + (y1 - hz) * Math.pow(r(), 1.5), x = X0 + r() * Wd, k = (y - hz) * .9 + 10;
-        patches += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(k * (1 + r()))}" ry="${f1(k * .22)}" fill="${r() < .5 ? '#5b9a3d' : '#a2cf72'}" opacity=".28"/>`;
-      }
-      let flowers = '';
-      const fcol = ['#fffdf5', '#fff3a8', '#f7c6d2', '#cbb8f0', '#fffdf5'];
-      for (let i = 0; i < 170; i++) {
-        const y = hz + H * .03 + (y1 - hz) * Math.pow(r(), 1.4), x = X0 + r() * Wd, rad = .7 + (y - hz) * .011;
-        flowers += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(rad)}" fill="${fcol[(r() * 5) | 0]}"/>`;
-      }
-      const el = $('#ground');
-      frameSvg(el, y0, y1);
-      el.innerHTML = `<defs>
-          <linearGradient id="gG" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f1(hz)}" y2="${f1(y1)}">
-            <stop offset="0" stop-color="#c2d898"/><stop offset=".025" stop-color="#a3cb6f"/><stop offset=".12" stop-color="#82b755"/>
-            <stop offset=".3" stop-color="#67a245"/><stop offset="1" stop-color="#3f7a2e"/></linearGradient>
-          <radialGradient id="gClear"><stop offset="0" stop-color="#c8e39a" stop-opacity=".55"/><stop offset="1" stop-color="#c8e39a" stop-opacity="0"/></radialGradient>
-          <linearGradient id="gHaze" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f4ecd2" stop-opacity=".6"/><stop offset="1" stop-color="#f4ecd2" stop-opacity="0"/></linearGradient>
-        </defs>
-        <rect x="${f1(X0)}" y="${f1(y0)}" width="${f1(Wd)}" height="${f1(y1 - y0)}" fill="url(#gG)"/>
-        ${patches}
-        <ellipse cx="${f1(dropX)}" cy="${f1(groundY)}" rx="${f1(bpW * 2.2)}" ry="${f1(bpH * .3)}" fill="url(#gClear)"/>
-        <path d="${cols[0]}" fill="#5c9a3c"/><path d="${cols[1]}" fill="#74b04a"/><path d="${cols[2]}" fill="#4d8a34"/><path d="${cols[3]}" fill="#8cc45c"/>
-        ${flowers}
-        <rect x="${f1(X0)}" y="${f1(y0)}" width="${f1(Wd)}" height="${f1(H * .05)}" fill="url(#gHaze)"/>`;
-    }
-
-    // 앞쪽 풀 (배낭과 곰 발치를 덮음)
-    {
-      const r = rng(67), y0 = groundY - bpH * .25, y1 = groundY + bpH * .2;
-      const g = ['', '', ''];
-      for (let i = 0; i < 18; i++) {
-        const x = dropX + (r() - .5) * bpW * 1.4, y = groundY + r() * bpH * .035;
-        g[i % 3] += tuft(x, y, bpH * (.06 + r() * .06), r);
-      }
-      for (let i = 0; i < 110; i++) {
-        const x = X0 + r() * Wd, y = groundY + (r() - .2) * bpH * .1;
-        g[i % 3] += tuft(x, y, bpH * (.05 + r() * .07), r);
-      }
-      const el = $('#frontGrass');
-      frameSvg(el, y0, y1);
-      el.innerHTML = `<g class="sway a"><path d="${g[0]}" fill="#4f8d36"/></g><g class="sway b"><path d="${g[1]}" fill="#6aa846"/></g><g class="sway c"><path d="${g[2]}" fill="#83bf57"/></g>`;
-    }
+    const q = Math.min(devicePixelRatio || 1, 2);
+    paintMountains($('#mountains'), L, q);
+    paintForestFar($('#forestFar'), L, q);
+    paintForestNear($('#forestNear'), L, q);
+    paintGround($('#ground'), L, q * 1.35);
+    paintFrontGrass([...document.querySelectorAll('#frontGrass canvas')], L, q);
   }
 
   function placeStatic() {
@@ -385,6 +251,7 @@
   }
 
   function buildMotes() {
+    paintClouds([...document.querySelectorAll('.cloud')]);
     const m = $('#motes'), r = rng(5);
     let h = '';
     for (let i = 0; i < 26; i++) {
@@ -500,17 +367,53 @@
   /* ───────── 렌더링 ───────── */
   let selected = null;
 
+  /* 검색·분류 필터 */
+  const filter = { q: '', cat: 'all' };
+  const matches = g => (filter.cat === 'all' || (filter.cat === 'packed' ? isPacked(g.id) : g.cat === filter.cat))
+    && (!filter.q || (g.name + ' ' + cat(g).label).toLowerCase().includes(filter.q.toLowerCase()));
+  const chipsEl = $('#gearChips'), searchEl = $('#gearSearch'), filterEl = $('#filter');
+  let chipsHtml = '';
+  function renderChips() {
+    const kinds = Object.keys(CATS).filter(k => state.gear.some(g => g.cat === k));
+    if (!['all', 'packed', ...kinds].includes(filter.cat)) filter.cat = 'all';
+    const n = new Set(state.packed).size;
+    const chip = (k, label) => `<button type="button" data-cat="${k}" aria-pressed="${filter.cat === k}">${label}</button>`;
+    const html = chip('all', '전체') + chip('packed', `담은 장비${n ? ` ${n}` : ''}`) + kinds.map(k => chip(k, CATS[k].label)).join('');
+    if (html !== chipsHtml) chipsEl.innerHTML = chipsHtml = html; // 가로 스크롤 위치 유지
+  }
+  function resetFilter() { filter.q = ''; filter.cat = 'all'; searchEl.value = ''; filterEl.classList.remove('searching'); }
+  chipsEl.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    filter.cat = b.dataset.cat;
+    clearSelection(); renderList(); list.scrollTop = 0;
+    chipsEl.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  });
+  searchEl.addEventListener('input', () => { filter.q = searchEl.value.trim(); renderList(); list.scrollTop = 0; });
+  searchEl.addEventListener('focus', () => filterEl.classList.add('searching'));
+  searchEl.addEventListener('blur', () => { if (!searchEl.value) filterEl.classList.remove('searching'); });
+  searchEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter') searchEl.blur();
+    if (e.key === 'Escape') { e.stopPropagation(); resetFilter(); renderList(); searchEl.blur(); }
+  });
+
   function renderList() {
     $('#gearCount').textContent = `${state.gear.length}개`;
     if (!state.gear.length) {
       list.innerHTML = '<li class="empty">아직 등록한 장비가 없어요.<br>‘+ 등록’으로 첫 장비를 추가해보세요.</li>';
       return;
     }
-    list.innerHTML = state.gear.map(g => {
+    const items = state.gear.filter(matches);
+    renderChips();
+    if (!items.length) {
+      list.innerHTML = `<li class="empty">${filter.q ? `‘${esc(filter.q)}’에 맞는 장비가 없어요.` : '아직 담은 장비가 없어요.'}<br><button type="button" class="reset" data-act="reset">전체 보기</button></li>`;
+      return;
+    }
+    list.innerHTML = items.map(g => {
       const c = cat(g), n = countOf(g.id);
       return `<li class="gear${n ? ' packed' : ''}${selected === g.id ? ' selected' : ''}" data-id="${esc(g.id)}">
-        <span class="g-ico"><svg viewBox="0 0 48 48"><use href="#${c.icon}"/></svg><i class="g-check">${n > 1 ? n : ''}</i></span>
-        <span class="g-meta"><span class="g-name">${esc(g.name)}</span><span class="g-sub">${wt(g.weight)} · ${c.label}</span></span>
+        <span class="g-ico">${icon(g)}<i class="g-check">${n > 1 ? n : ''}</i></span>
+        <span class="g-meta"><span class="g-name">${esc(g.name)}</span><span class="g-sub">${wt(g.weight)}<span class="g-catl"> · ${c.label}</span></span></span>
         ${n ? `<button class="g-act g-minus" type="button" data-act="minus" aria-label="${esc(g.name)} 하나 빼기" title="하나 빼기">−</button>` : ''}
         <button class="g-act" type="button" data-act="plus" aria-label="${esc(g.name)} 배낭에 넣기" title="${n ? '하나 더 넣기' : '배낭에 넣기'}">+</button>
         <button class="g-del" type="button" data-act="del" aria-label="${esc(g.name)} 삭제">삭제</button>
@@ -525,12 +428,12 @@
     const items = state.packed.slice(-PEEK_SLOTS.length).map(gearById).filter(Boolean);
     peek.innerHTML = items.map((g, i) => {
       const s = PEEK_SLOTS[i];
-      return `<use href="#${cat(g).icon}" x="${s.x}" y="${s.y}" width="58" height="58" transform="rotate(${s.r} ${s.x + 29} ${s.y + 29})"/>`;
+      return `<image href="${gearImg(g)}" x="${s.x}" y="${s.y}" width="58" height="58" transform="rotate(${s.r} ${s.x + 29} ${s.y + 29})"/>`;
     }).join('');
     const n = Math.min(state.packed.length, 14);
     fill.style.transform = `scale(${1 + n * .009},${1 + n * .006})`;
     pack.classList.toggle('has-items', state.packed.length > 0);
-    stage?.setPacked(state.packed.map(id => ({ id, cat: gearById(id)?.cat })), bounce);
+    stage?.setPacked(state.packed.map(id => ({ id, cat: gearById(id)?.cat, art: gearById(id) && artOf(gearById(id)) })), bounce);
     if (bounce) packBounce();
   }
 
@@ -539,7 +442,7 @@
       tags.innerHTML = `<p class="hint">${finePointer() ? '장비를 끌어다 배낭 위에 넣어보세요' : '아래 장비를 고른 뒤 배낭을 터치해 넣어보세요'}</p>`;
     } else {
       tags.innerHTML = packedGroups().map(({ id, n, g }) =>
-        `<span class="tag${id === newId ? ' in' : ''}" data-id="${esc(id)}"><svg viewBox="0 0 48 48"><use href="#${cat(g).icon}"/></svg><span class="t-txt"><span class="t-name">${esc(g.name)}${n > 1 ? ` <b class="qty">×${n}</b>` : ''}</span><small>${wt(g.weight * n)}</small></span><button type="button" aria-label="${esc(g.name)} 하나 빼기" title="하나 빼기">−</button></span>`
+        `<span class="tag${id === newId ? ' in' : ''}" data-id="${esc(id)}">${icon(g)}<span class="t-txt"><span class="t-name">${esc(g.name)}${n > 1 ? ` <b class="qty">×${n}</b>` : ''}</span><small>${wt(g.weight * n)}</small></span><button type="button" aria-label="${esc(g.name)} 하나 빼기" title="하나 빼기">−</button></span>`
       ).join('') + (state.packed.length > 1 ? '<button type="button" class="clear-all">모두 꺼내기</button>' : '');
     }
     positionOverlay();
@@ -587,6 +490,9 @@
     wTier.textContent = tier ? tier.tag : '';
     wBar.style.width = Math.min(100, total / 250) + '%';
     bagW.textContent = kg(state.packWeight);
+    const cons = consSum();
+    wBase.textContent = kg(total - cons);
+    wCons.textContent = kg(cons);
     const from = { ...shown }, t0 = performance.now(), dur = animate && !reduceMotion ? 700 : 0;
     cancelAnimationFrame(tweenRaf);
     const step = now => {
@@ -622,7 +528,7 @@
   function fly(g, from, to, { out = false } = {}) {
     const n = document.createElement('div');
     n.className = 'fly';
-    n.innerHTML = `<svg viewBox="0 0 48 48"><use href="#${cat(g).icon}"/></svg>`;
+    n.innerHTML = `${icon(g)}`;
     body.appendChild(n);
     const S = 52;
     const x0 = from.x - S / 2, y0 = from.y - S / 2, x1 = to.x - S / 2, y1 = to.y - S / 2;
@@ -741,6 +647,7 @@
       const tier = WEIGHT_TIERS.find(x => total < x.max);
       head = `총 ${kg(total)}`; tone = tier.tone; title = tier.title; sub = tier.sub;
       head = `<span class="b-chip">${tier.tag}</span>${head}`;
+      sub += `<span class="b-base">베이스웨이트 ${kg(total - consSum())} · 물·식량·연료 제외</span>`;
     }
     bubble.style.setProperty('--tone', tone);
     bubble.innerHTML = `<div class="b-head">${head}</div><div class="b-title">${title}</div><div class="b-sub">${sub}</div>`;
@@ -831,7 +738,7 @@
     clearSelection();
     const gh = document.createElement('div');
     gh.className = 'ghost';
-    gh.innerHTML = `<span class="g-ico"><svg viewBox="0 0 48 48"><use href="#${cat(g).icon}"/></svg></span>${esc(g.name)} · ${wt(g.weight)}`;
+    gh.innerHTML = `<span class="g-ico">${icon(g)}</span>${esc(g.name)} · ${wt(g.weight)}`;
     body.appendChild(gh);
     drag.ghost = gh;
     drag.row.classList.add('dragging-src');
@@ -874,6 +781,7 @@
   /* ───────── 목록 클릭 ───────── */
   list.addEventListener('click', e => {
     if (suppressClick) return;
+    if (e.target.closest('[data-act="reset"]')) { resetFilter(); return renderList(); }
     const row = e.target.closest('.gear');
     if (!row) return;
     const id = row.dataset.id;
@@ -920,6 +828,7 @@
     const g = { id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, weight, cat: catSel.value };
     state.gear.push(g);
     save();
+    resetFilter();
     renderList();
     form.reset();
     form.hidden = true;
@@ -1090,9 +999,10 @@
     renderTags();
   }
 
-  departBtn.addEventListener('click', runDepart);
+  departBtn.addEventListener('click', () => (missingItems().length ? openCheck() : runDepart()));
   $('#tipNext').addEventListener('click', nextTip);
   $('#tripAgain').addEventListener('click', () => backToPacking(false));
+  $('#tripShare').addEventListener('click', () => openShare());
   $('#tripNew').addEventListener('click', () => backToPacking(true));
 
   /* ───────── 배낭 자체 무게 수정 ───────── */
@@ -1132,11 +1042,355 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), action ? 4500 : 2300);
   }
 
+  /* ───────── 공통 시트 ───────── */
+  const sheet = $('#sheet'), shPanel = $('.sh-panel', sheet), shBody = $('.sh-body', sheet), shFoot = $('.sh-foot', sheet);
+  let sheetCur = null, sheetLastFocus = null;
+  // 시트가 떠 있는 동안 뒤쪽 화면은 키보드·스크린리더로도 못 들어가게
+  const setInert = on => ['#panel', '#tags', '#stats', '#departBtn', '#menuBtn', '#brand', '#world', '#trip'].forEach(q => { $(q).inert = on; });
+  // opts: { title, body, foot, cls, onClick(e, el) }
+  function openSheet(opts) {
+    sheetCur = opts;
+    $('#shTitle').textContent = opts.title;
+    shPanel.className = 'sh-panel' + (opts.cls ? ' ' + opts.cls : '');
+    shBody.innerHTML = opts.body;
+    shFoot.innerHTML = opts.foot || '';
+    shFoot.hidden = !opts.foot;
+    shBody.scrollTop = 0;
+    if (!sheet.classList.contains('show')) {
+      if (sheet.hidden) sheetLastFocus = document.activeElement;
+      sheet.hidden = false;
+      body.classList.add('sheet-on');
+      setInert(true);
+      shPanel.style.transform = '';
+      requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('show')));
+      setTimeout(() => $('.sh-close', sheet).focus({ preventScroll: true }), 50);
+    }
+    hideBubble(); clearSelection();
+  }
+  function closeSheet() {
+    if (sheet.hidden) return;
+    sheet.classList.remove('show');
+    body.classList.remove('sheet-on');
+    setInert(false);
+    sheetCur = null;
+    setTimeout(() => { if (!sheet.classList.contains('show')) sheet.hidden = true; }, 380);
+    sheetLastFocus?.focus?.({ preventScroll: true });
+  }
+  sheet.addEventListener('click', e => {
+    if (e.target.closest('.sh-close') || e.target.classList.contains('sh-back')) return closeSheet();
+    const el = e.target.closest('[data-act]');
+    if (el && sheetCur?.onClick) sheetCur.onClick(e, el);
+  });
+  // 모바일: 손잡이·제목을 아래로 끌어내려 닫기
+  {
+    let sy = null, dy = 0;
+    shPanel.addEventListener('pointerdown', e => {
+      if (!e.target.closest('.sh-grip, .sh-head') || e.target.closest('button')) return;
+      sy = e.clientY; dy = 0;
+      shPanel.setPointerCapture(e.pointerId);
+      shPanel.style.transition = 'none';
+    });
+    shPanel.addEventListener('pointermove', e => {
+      if (sy == null) return;
+      dy = Math.max(0, e.clientY - sy);
+      shPanel.style.transform = `translateY(${dy}px)`;
+    });
+    const end = () => {
+      if (sy == null) return;
+      sy = null;
+      shPanel.style.transition = '';
+      shPanel.style.transform = '';
+      if (dy > 90) closeSheet();
+    };
+    shPanel.addEventListener('pointerup', end);
+    shPanel.addEventListener('pointercancel', end);
+  }
+
+  const tierOf = total => WEIGHT_TIERS.find(x => total < x.max);
+  const DAYS = '일월화수목금토';
+  function fmtDate(iso) {
+    const d = new Date(iso), p2 = n => String(n).padStart(2, '0');
+    return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()]}) · ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  }
+
+  /* ───────── 장비 묶음을 배낭에 담기 (기록·템플릿·공유 공용) ───────── */
+  // items: [{ id?, name, cat, weight, n }] — 내 장비에 없으면 새로 등록, 되돌리기 지원
+  function applyItems(items, { packWeight = null, label = '배낭을 불러왔어요' } = {}) {
+    const prev = { packed: [...state.packed], packWeight: state.packWeight };
+    const packed = [], fresh = new Set();
+    for (let it of items) {
+      if (it.name === '솔로 돔 텐트') it = { ...it, name: SEED[0][0] }; // 이름이 바뀌기 전의 출발 기록
+      let g = (it.id && state.gear.find(x => x.id === it.id && x.name === it.name)) || state.gear.find(x => x.name === it.name);
+      if (!g) {
+        g = { id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: it.name, cat: CATS[it.cat] ? it.cat : 'etc', weight: Math.max(1, Math.round(it.weight)) };
+        state.gear.push(g);
+        fresh.add(g.id);
+      }
+      for (let k = 0; k < (it.n || 1); k++) packed.push(g.id);
+    }
+    state.packed = packed;
+    resetFilter();
+    if (packWeight != null) state.packWeight = packWeight;
+    save();
+    renderAll();
+    renderPack(true);
+    closeSheet();
+    const added = fresh.size;
+    toast(added ? `${label} · 새 장비 ${added}개를 내 장비에 추가했어요` : label, {
+      label: '되돌리기',
+      fn: () => {
+        state.gear = state.gear.filter(g => !fresh.has(g.id));
+        state.packed = prev.packed.filter(gearById);
+        state.packWeight = prev.packWeight;
+        save(); renderAll(); renderPack(true);
+      },
+    });
+  }
+
+  /* ───────── 메뉴 ───────── */
+  const menuBtn = $('#menuBtn');
+  function openMenu() {
+    const trips = loadTrips(), last = trips[trips.length - 1];
+    const row = (act, ic, title, sub) => `<button type="button" class="m-row" data-act="${act}"><span class="m-ico">${ic}</span><span class="m-txt"><b>${title}</b><small>${sub}</small></span><span class="m-go" aria-hidden="true">›</span></button>`;
+    openSheet({
+      title: '메뉴',
+      cls: 'sh-menu',
+      body: `<nav class="m-list">
+        ${row('templates', '🎒', '추천 배낭 템플릿', '첫 백패킹 · 여름 섬 · 겨울 산 · 초경량')}
+        ${row('history', '🕘', '출발 기록', trips.length ? `${trips.length}번 출발 · 최근 ${fmtDate(last.at).split(' · ')[0]}` : '아직 기록이 없어요')}
+        ${row('share', '🔗', '내 배낭 공유하기', state.packed.length ? '배낭 카드 이미지나 링크로 보내요' : '장비를 담으면 공유할 수 있어요')}
+        ${canInstall() ? row('install', '📲', '앱으로 설치하기', '산에서 전파가 없어도 열 수 있어요') : ''}
+        ${row('intro', '🐻', '인트로 다시 보기', '곰돌이가 배낭을 내려놓는 장면')}
+      </nav>`,
+      onClick: (e, el) => {
+        const act = el.dataset.act;
+        if (act === 'history') openHistory();
+        else if (act === 'templates') openTemplates();
+        else if (act === 'share') openShare();
+        else if (act === 'install') promptInstall();
+        else if (act === 'intro') { closeSheet(); if (!reduceMotion) runIntro(); }
+      },
+    });
+  }
+  menuBtn.addEventListener('click', openMenu);
+
+  /* ───────── 추천 배낭 템플릿 ───────── */
+  const T = {}; // 자주 쓰는 기본 장비
+  SEED.forEach(([name, c, weight]) => { T[c] ||= (n = 1) => ({ name, cat: c, weight, n }); });
+  const own = (name, c, weight, n = 1) => ({ name, cat: c, weight, n });
+  const TEMPLATES = [
+    { emoji: '🌱', title: '첫 백패킹 1박', sub: '봄·가을, 기본만 알차게 챙긴 구성',
+      items: [T.shelter(), T.sleep(), T.mat(), T.stove(), T.cook(), T.gas(), T.light(), T.water(4), T.wear(), T.aid(), T.food(), T.etc()] },
+    { emoji: '🏝️', title: '여름 섬 1박', sub: '가벼운 침낭에 물은 넉넉히, 체어로 여유롭게',
+      items: [T.shelter(), own('여름용 침낭', 'sleep', 600), T.mat(), T.stove(), T.cook(), T.gas(), T.light(), T.water(6), T.food(), T.chair(), T.aid(), own('모기 기피제', 'aid', 100), own('선크림·쿨토시', 'etc', 150)] },
+    { emoji: '❄️', title: '겨울 산 2박', sub: '동계 침낭과 보온 의류, 연료를 두 배로',
+      items: [T.shelter(), own('동계 구스 침낭', 'sleep', 1600), T.mat(), T.foam(), T.stove(), T.cook(), T.gas(2), T.light(), T.water(6), T.wear(), own('헤비 다운 재킷', 'wear', 800), T.food(2), T.pole(), own('체인 아이젠', 'etc', 400), T.aid()] },
+    { emoji: '🪶', title: '초경량 UL 1박', sub: '꼭 필요한 것만, 베이스웨이트 줄이기',
+      items: [own('원폴 쉘터', 'shelter', 580), own('다운 퀼트', 'sleep', 550), T.mat(), T.stove(), T.cook(), own('이소가스 110g', 'gas', 210), T.light(), T.water(4), T.wear(), T.food(), T.aid()] },
+  ];
+  const sumOf = (items, packW) => packW + items.reduce((s, it) => s + it.weight * it.n, 0);
+  function openTemplates() {
+    openSheet({
+      title: '추천 배낭 템플릿',
+      cls: 'sh-tpl',
+      body: `<p class="sh-lead">고르면 지금 배낭이 이 구성으로 바뀌어요. 바로 되돌릴 수 있어요.</p><div class="h-list">${TEMPLATES.map((t, i) => {
+        const total = sumOf(t.items, state.packWeight), tier = tierOf(total), n = t.items.reduce((s, it) => s + it.n, 0);
+        return `<article class="h-card" style="--tone:${tier.tone}">
+          <div class="tp-top"><span class="m-ico">${t.emoji}</span><div><b>${t.title}</b><small>${t.sub}</small></div><span class="chip">${tier.tag}</span></div>
+          <div class="h-w"><b>${kg(total)}</b><span>베이스 ${kg(baseOf(t.items, state.packWeight))} · 장비 ${n}개</span></div>
+          <div class="h-icons">${t.items.slice(0, 7).map(it => icon(it)).join('')}${t.items.length > 7 ? `<em>+${t.items.length - 7}</em>` : ''}</div>
+          <div class="h-act"><button type="button" class="btn-s primary" data-act="use" data-i="${i}">이 구성으로 꾸리기</button></div>
+        </article>`;
+      }).join('')}</div>`,
+      onClick: (e, el) => { const t = TEMPLATES[el.dataset.i]; if (t) applyItems(t.items, { label: `‘${t.title}’ 구성을 담았어요` }); },
+    });
+  }
+
+  /* ───────── 공유 ───────── */
+  const packItems = () => packedGroups().map(({ n, g }) => ({ name: g.name, cat: g.cat, weight: g.weight, n }));
+  let cardUrl = null;
+  async function openShare() {
+    if (!state.packed.length) return toast('먼저 배낭에 장비를 담아주세요');
+    const items = packItems(), total = gearSum() + state.packWeight, cons = consSum(), tier = tierOf(total);
+    const d = new Date(), url = packUrl(items, state.packWeight), text = `내 백패킹 배낭은 ${kg(total)} (${tier.tag})! 장비 구성을 확인해보세요`;
+    let file = null;
+    openSheet({
+      title: '배낭 공유하기',
+      cls: 'sh-share',
+      body: '<div class="sc-prev"><div class="sc-load"><svg class="ld-bear" viewBox="0 0 64 64" aria-hidden="true"><use href="#bear-head"/></svg>카드를 그리는 중…</div></div>',
+      foot: '<button type="button" class="btn-l soft" data-act="link">링크 보내기</button><button type="button" class="btn-l primary" data-act="image" disabled>이미지 저장</button>',
+      onClick: async (e, el) => {
+        if (el.dataset.act === 'link') {
+          try {
+            if (navigator.share && !finePointer()) return await navigator.share({ title: 'PACKING LAB', text, url });
+            await navigator.clipboard.writeText(url);
+            toast('링크를 복사했어요. 붙여넣어 보내세요');
+          } catch (err) {
+            if (err.name !== 'AbortError') toast('링크를 복사하지 못했어요. 다시 시도해주세요');
+          }
+        } else if (file) {
+          // 휴대폰은 공유창(사진에 저장·메신저), PC는 파일로 내려받기
+          if (!finePointer() && navigator.canShare?.({ files: [file] })) {
+            try { await navigator.share({ files: [file] }); } catch (err) { if (err.name !== 'AbortError') toast('이미지를 공유하지 못했어요'); }
+          } else {
+            const a = document.createElement('a');
+            a.href = cardUrl; a.download = file.name; a.click();
+            toast('배낭 카드를 저장했어요');
+          }
+        }
+      },
+    });
+    const mine = sheetCur;
+    await new Promise(r => setTimeout(r, 450)); // 시트가 올라온 뒤에 그려서 끊기지 않게
+    if (sheetCur !== mine) return;
+    try {
+      const blob = await packCard({ items, total, base: total - cons, cons, tier, date: `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`, packShot: stage?.packShot(600) });
+      if (sheetCur !== mine) return;
+      file = new File([blob], `packing-lab-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.png`, { type: 'image/png' });
+      if (cardUrl) URL.revokeObjectURL(cardUrl);
+      cardUrl = URL.createObjectURL(blob);
+      $('.sc-prev', sheet).innerHTML = `<img src="${cardUrl}" alt="총무게 ${kg(total)}, 장비 ${state.packed.length}개가 담긴 배낭 카드">`;
+      $('[data-act="image"]', sheet).disabled = false;
+    } catch (err) {
+      console.warn('[PACKING LAB] 배낭 카드를 그리지 못했습니다.', err);
+      if (sheetCur === mine) $('.sc-prev', sheet).innerHTML = '<p class="sh-lead">이미지를 만들지 못했어요. 링크로 공유해주세요.</p>';
+    }
+  }
+
+  // 공유 링크로 들어왔을 때
+  function openShared({ items, packWeight }) {
+    const total = sumOf(items, packWeight), tier = tierOf(total);
+    openSheet({
+      title: '공유받은 배낭이에요',
+      cls: 'sh-shared',
+      body: `<div class="h-card" style="--tone:${tier.tone}"><div class="h-w"><b>${kg(total)}</b><span>베이스 ${kg(baseOf(items, packWeight))}</span><span class="chip">${tier.tag}</span></div></div>
+        <ul class="ck-list sd-list">${items.map(it => `<li class="ck-row">${icon(it, 'ck-ico')}<span class="ck-txt"><b>${esc(it.name)}${it.n > 1 ? ` <i>×${it.n}</i>` : ''}</b></span><small>${wt(it.weight * it.n)}</small></li>`).join('')}</ul>`,
+      foot: '<button type="button" class="btn-l soft" data-act="close">구경만 할게요</button><button type="button" class="btn-l primary" data-act="use">내 배낭에 담기</button>',
+      onClick: (e, el) => (el.dataset.act === 'use' ? applyItems(items, { label: '공유받은 배낭을 담았어요' }) : closeSheet()),
+    });
+  }
+
+  /* ───────── 앱 설치 (PWA) ───────── */
+  let installEvt = null;
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const canInstall = () => !installed && (installEvt || isIOS);
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+  addEventListener('appinstalled', () => { installEvt = null; });
+  function promptInstall() {
+    if (installEvt) { closeSheet(); installEvt.prompt(); installEvt = null; return; }
+    openSheet({
+      title: '홈 화면에 추가하기',
+      body: '<ol class="steps"><li>브라우저의 <b>공유 버튼</b>(네모에 위쪽 화살표)을 눌러요</li><li><b>홈 화면에 추가</b>를 골라요</li><li>오른쪽 위 <b>추가</b>를 누르면 끝!</li></ol>',
+      foot: '<button type="button" class="btn-l primary wide" data-act="close">알겠어요</button>',
+      onClick: () => closeSheet(),
+    });
+  }
+  // 로컬 개발 중에는 캐시가 헷갈리므로 ?sw 를 붙였을 때만 켠다
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || new URLSearchParams(location.search).has('sw'))) {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('[PACKING LAB] 오프라인 기능을 켜지 못했습니다.', err));
+  }
+
+  /* ───────── 출발 기록 ───────── */
+  function openHistory() {
+    const trips = loadTrips();
+    const list = trips.map((t, i) => ({ t, i })).reverse();
+    const card = ({ t, i }) => {
+      const n = t.items.reduce((s, it) => s + it.n, 0);
+      const tier = WEIGHT_TIERS.find(x => x.tag === t.tier) || tierOf(t.total);
+      const shown = t.items.slice(0, 7);
+      const names = t.items.map(it => it.name + (it.n > 1 ? ` ×${it.n}` : ''));
+      return `<article class="h-card" style="--tone:${tier.tone}">
+        <div class="h-top"><span class="h-date">${fmtDate(t.at)}</span><span class="chip">${esc(tier.tag)}</span></div>
+        <div class="h-w"><b>${kg(t.total)}</b><span>베이스 ${kg(baseOf(t.items, t.packWeight || 0))} · 장비 ${n}개</span></div>
+        <div class="h-icons">${shown.map(it => icon(it)).join('')}${t.items.length > shown.length ? `<em>+${t.items.length - shown.length}</em>` : ''}</div>
+        <p class="h-names">${esc(names.slice(0, 3).join(', '))}${names.length > 3 ? ` 외 ${names.length - 3}종` : ''}</p>
+        <div class="h-act"><button type="button" class="btn-s primary" data-act="load" data-i="${i}">이 배낭 다시 꾸리기</button><button type="button" class="btn-s soft" data-act="del" data-i="${i}" aria-label="${fmtDate(t.at)} 기록 삭제">삭제</button></div>
+      </article>`;
+    };
+    openSheet({
+      title: '출발 기록',
+      cls: 'sh-history',
+      body: list.length
+        ? `<p class="sh-lead">출발할 때마다 이 기기에 자동으로 저장돼요 (최근 30번)</p><div class="h-list">${list.map(card).join('')}</div>`
+        : `<div class="sh-empty"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#bear-head"/></svg><b>아직 출발 기록이 없어요</b><p>배낭을 꾸리고 [출발하기]를 누르면<br>그때의 배낭 구성이 여기에 쌓여요.</p></div>`,
+      onClick: (e, el) => {
+        const t = trips[Number(el.dataset.i)];
+        if (!t) return;
+        if (el.dataset.act === 'load') applyItems(t.items, { packWeight: t.packWeight, label: `${fmtDate(t.at).split(' · ')[0]} 배낭을 다시 꾸렸어요` });
+        if (el.dataset.act === 'del') {
+          const all = loadTrips();
+          all.splice(Number(el.dataset.i), 1);
+          try { localStorage.setItem(TRIPS, JSON.stringify(all)); } catch (err) { /* 무시 */ }
+          openHistory();
+          toast('기록을 삭제했어요', { label: '되돌리기', fn: () => { const a = loadTrips(); a.splice(Number(el.dataset.i), 0, t); localStorage.setItem(TRIPS, JSON.stringify(a)); if (sheetCur?.cls === 'sh-history') openHistory(); } });
+        }
+      },
+    });
+  }
+
+  /* ───────── 출발 전 빠진 장비 체크 ───────── */
+  const ESSENTIALS = [
+    { cats: ['shelter'], label: '텐트·타프', why: '잘 곳이 있어야 해요' },
+    { cats: ['sleep'], label: '침낭', why: '산의 밤은 한여름에도 쌀쌀해요' },
+    { cats: ['mat', 'foam'], label: '매트', why: '바닥 냉기와 울퉁불퉁함을 막아줘요' },
+    { cats: ['light'], label: '조명', why: '해가 지면 한 치 앞도 안 보여요' },
+    { cats: ['water'], label: '물', why: '1박에 최소 2L는 필요해요' },
+    { cats: ['food'], label: '식량', why: '행동식과 저녁·아침 거리를 챙기세요' },
+    { cats: ['aid'], label: '구급·위생', why: '작은 상처도 산에선 큰일이 돼요' },
+  ];
+  function packedCats() {
+    const m = {};
+    for (const id of state.packed) { const g = gearById(id); if (g) m[g.cat] = (m[g.cat] || 0) + g.weight; }
+    return m;
+  }
+  // 빠진 필수 장비 + 짝이 안 맞는 장비(버너↔연료 등)
+  function missingItems() {
+    const has = packedCats(), out = [];
+    for (const e of ESSENTIALS) if (!e.cats.some(c => has[c])) out.push({ ...e, cat: e.cats[0] });
+    if (has.stove && !has.gas) out.push({ cat: 'gas', label: '연료', why: '버너는 있는데 연료가 없어요' });
+    if (has.gas && !has.stove) out.push({ cat: 'stove', label: '버너', why: '연료는 있는데 버너가 없어요' });
+    if (has.stove && !has.cook) out.push({ cat: 'cook', label: '코펠', why: '코펠이 없으면 물을 끓일 수 없어요' });
+    if (has.water && has.water < 2000) out.push({ cat: 'water', label: '물 더 챙기기', why: `물이 ${(has.water / 1000).toFixed(1)}L뿐이에요. 2L 이상 추천해요`, more: true });
+    return out;
+  }
+  function openCheck() {
+    const miss = missingItems(), has = packedCats();
+    const okList = ESSENTIALS.filter(e => e.cats.some(c => has[c]));
+    const firstGear = c => state.gear.find(g => g.cat === c);
+    const done = okList.length, all = ESSENTIALS.length;
+    openSheet({
+      title: miss.length ? '잠깐! 빠진 장비가 있어요' : '준비 완료!',
+      cls: 'sh-check',
+      body: `<div class="ck-sum"><div class="ck-dots">${ESSENTIALS.map(e => `<i class="${e.cats.some(c => has[c]) ? 'on' : ''}"></i>`).join('')}</div><span>필수 장비 ${all}개 중 <b>${done}개</b> 챙겼어요</span></div>
+        <ul class="ck-list">
+          ${miss.map(m => {
+            const g = firstGear(m.cat);
+            return `<li class="ck-row miss">${icon(m.cat, 'ck-ico')}<span class="ck-txt"><b>${esc(m.label)}</b><small>${esc(m.why)}</small></span>${g ? `<button type="button" class="btn-s primary" data-act="add" data-id="${esc(g.id)}">+ ${esc(g.name.length > 7 ? '넣기' : g.name)}</button>` : '<span class="ck-none">내 장비에 없음</span>'}</li>`;
+          }).join('')}
+          ${okList.map(e => `<li class="ck-row ok">${icon(e.cats[0], 'ck-ico')}<span class="ck-txt"><b>${e.label}</b></span><span class="ck-mark" aria-label="챙김">✓</span></li>`).join('')}
+        </ul>`,
+      foot: miss.length
+        ? `<button type="button" class="btn-l soft" data-act="close">더 챙길게요</button><button type="button" class="btn-l primary" data-act="go">그냥 출발하기</button>`
+        : `<button type="button" class="btn-l primary wide" data-act="go">출발하기</button>`,
+      onClick: (e, el) => {
+        const act = el.dataset.act;
+        if (act === 'close') closeSheet();
+        if (act === 'go') { closeSheet(); setTimeout(runDepart, 200); }
+        if (act === 'add') {
+          state.packed.push(el.dataset.id);
+          save(); renderList(); renderPack(true); renderTags(el.dataset.id); updateWeights();
+          openCheck();
+        }
+      },
+    });
+  }
+
   /* ───────── 기타 이벤트 ───────── */
   $('#skip').addEventListener('click', () => (dep ? skipDepart() : skipIntro()));
   $('#brand').addEventListener('click', () => { if (!reduceMotion) runIntro(); });
   addEventListener('keydown', e => {
-    if (e.key === 'Escape') { clearSelection(); if (!trip.hidden) backToPacking(); }
+    if (e.key === 'Escape') { clearSelection(); if (!sheet.hidden) return closeSheet(); if (!trip.hidden) backToPacking(); }
     if (body.classList.contains('intro') && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) skipIntro();
   });
 
@@ -1144,9 +1398,16 @@
   addEventListener('resize', () => {
     clearTimeout(resizeT);
     resizeT = setTimeout(() => {
-      computeLayout();
-      buildScene();
-      placeStatic();
+      const heightOnly = L.mobile && innerWidth === L.W;
+      if (heightOnly && document.activeElement?.matches('input, select')) return; // 화면 키보드
+      if (heightOnly && Math.abs(innerHeight - L.sceneH) < L.sceneH * .22) {
+        L.H = innerHeight;
+        stage?.layout(L);
+      } else {
+        computeLayout();
+        buildScene();
+        placeStatic();
+      }
       applyCam(body.classList.contains('zoomed') ? finalCamera() : IDENTITY, 0);
       renderTags();
     }, 120);
@@ -1172,10 +1433,13 @@
   // 장면이 실제로 한 번 그려진 뒤 로딩 화면을 걷어내고 인트로 시작
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   body.classList.remove('loading');
-  if (reduceMotion) {
+  const shared = readPackHash(CATS);
+  if (location.hash.startsWith('#pack=')) history.replaceState(null, '', location.pathname + location.search);
+  if (reduceMotion || shared) {
     shadow.classList.add('on');
     applyCam(finalCamera(), 0);
     finishIntro();
   } else {
     runIntro();
   }
+  if (shared) openShared(shared);

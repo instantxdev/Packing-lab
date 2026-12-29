@@ -15,6 +15,10 @@
 
 <!-- 아이콘 -->
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/app/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="PACKING LAB">
+<link rel="modulepreload" href="vendor/three/three.module.min.js">
 
 <!-- Open Graph (카카오톡·페이스북 등 링크 미리보기) -->
 <meta property="og:type" content="website">
@@ -53,7 +57,7 @@
 }
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="intro loading">
@@ -69,89 +73,6 @@
 <!-- 아이콘 스프라이트 -->
 <svg class="sprite" aria-hidden="true">
   <defs>
-    <symbol id="ic-tent" viewBox="0 0 48 48">
-      <path d="M5 39 L24 9 L43 39 Z" fill="#e57b3d"/>
-      <path d="M24 9 L43 39 H31 Z" fill="#c9622b"/>
-      <path d="M24 21 L29.5 39 H18.5 Z" fill="#3b2b1f"/>
-      <path d="M3 39.5 H45" stroke="#6b5642" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M24 9 L24 5" stroke="#6b5642" stroke-width="2" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="ic-bag" viewBox="0 0 48 48">
-      <rect x="11" y="4" width="26" height="40" rx="12" fill="#4a81b8"/>
-      <rect x="11" y="4" width="13" height="40" rx="6" fill="#3e72a6" opacity=".6"/>
-      <ellipse cx="24" cy="14" rx="8" ry="6.5" fill="#f5e6c6"/>
-      <path d="M13 26h22M13 32h22M13 38h22" stroke="#33669a" stroke-width="2" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="ic-mat" viewBox="0 0 48 48">
-      <rect x="5" y="15" width="36" height="19" rx="9.5" fill="#eab13d"/>
-      <ellipse cx="38" cy="24.5" rx="5.5" ry="9.5" fill="#c98f25"/>
-      <path d="M38 21.5a3 3 0 1 1-2.6 4.6" stroke="#8d621a" stroke-width="1.6" fill="none"/>
-      <path d="M15 15v19M27 15v19" stroke="#5d4318" stroke-width="2.6"/>
-    </symbol>
-    <symbol id="ic-stove" viewBox="0 0 48 48">
-      <path d="M24 4c5 6 7.5 9.5 7.5 13a7.5 7.5 0 0 1-15 0c0-3.5 2.5-7 7.5-13z" fill="#f08a3a"/>
-      <path d="M24 11c2.6 3.4 3.8 5.4 3.8 7.2a3.8 3.8 0 0 1-7.6 0c0-1.8 1.2-3.8 3.8-7.2z" fill="#ffd56b"/>
-      <rect x="14" y="26" width="20" height="5" rx="2.5" fill="#5c636c"/>
-      <rect x="16" y="31" width="16" height="9" rx="2" fill="#8d949d"/>
-      <path d="M12 44l5-6M36 44l-5-6M24 40v5" stroke="#5c636c" stroke-width="2.4" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="ic-pot" viewBox="0 0 48 48">
-      <rect x="21" y="9" width="6" height="5" rx="2" fill="#5c636c"/>
-      <rect x="7" y="14" width="34" height="6" rx="3" fill="#9aa3ad"/>
-      <path d="M9 20h30v13a7 7 0 0 1-7 7H16a7 7 0 0 1-7-7z" fill="#bcc4cc"/>
-      <path d="M9 20h10v20h-3a7 7 0 0 1-7-7z" fill="#a9b2bb"/>
-      <path d="M39 24h6" stroke="#5c636c" stroke-width="3" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="ic-gas" viewBox="0 0 48 48">
-      <rect x="19" y="5" width="10" height="9" rx="2" fill="#9aa3ad"/>
-      <rect x="12" y="13" width="24" height="29" rx="9" fill="#3c7dbd"/>
-      <rect x="12" y="23" width="24" height="8" fill="#f2c14a"/>
-      <rect x="15" y="16" width="4" height="22" rx="2" fill="#fff" opacity=".22"/>
-    </symbol>
-    <symbol id="ic-lamp" viewBox="0 0 48 48">
-      <ellipse cx="24" cy="24" rx="18" ry="11" fill="none" stroke="#3b4b41" stroke-width="4"/>
-      <rect x="14" y="24" width="20" height="14" rx="5" fill="#e2663a"/>
-      <circle cx="24" cy="31" r="4.5" fill="#fff4b8"/>
-      <path d="M17 44l-3 3M24 45v3M31 44l3 3" stroke="#f2c14a" stroke-width="2" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="ic-bottle" viewBox="0 0 48 48">
-      <rect x="17" y="4" width="14" height="8" rx="2" fill="#2f5d6b"/>
-      <rect x="14" y="11" width="20" height="33" rx="6" fill="#8fd0e0"/>
-      <path d="M14 24h20v14a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6z" fill="#3e9ab5"/>
-      <rect x="17" y="14" width="3" height="24" rx="1.5" fill="#fff" opacity=".45"/>
-    </symbol>
-    <symbol id="ic-jacket" viewBox="0 0 48 48">
-      <path d="M16 7l8 5 8-5 11 7-4.5 10-4.5-2v21H14V22l-4.5 2L5 14z" fill="#d8523f"/>
-      <path d="M16 7l8 5v31h-10V22l-4.5 2L5 14z" fill="#c4463a"/>
-      <path d="M24 12v31" stroke="#8c2e22" stroke-width="2"/>
-      <path d="M14 28h20M14 35h20" stroke="#b33d31" stroke-width="1.6"/>
-    </symbol>
-    <symbol id="ic-chair" viewBox="0 0 48 48">
-      <path d="M12 6h24l-2 18H14z" fill="#4f8f6c"/>
-      <path d="M9 24h30l-3 8H12z" fill="#3c7556"/>
-      <path d="M13 32l-4 11M35 32l4 11M17 32l14 11M31 32L17 43" stroke="#3a3f44" stroke-width="2.6" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="ic-aid" viewBox="0 0 48 48">
-      <path d="M18 12V8h12v4" stroke="#a8322a" stroke-width="3" fill="none"/>
-      <rect x="7" y="12" width="34" height="28" rx="7" fill="#e4493c"/>
-      <path d="M24 19v14M17 26h14" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="ic-food" viewBox="0 0 48 48">
-      <rect x="11" y="7" width="26" height="7" rx="2" fill="#b98340"/>
-      <path d="M12 14h24l2.5 28h-29z" fill="#d9a65e"/>
-      <circle cx="24" cy="28" r="7" fill="#f7e9cb"/>
-      <path d="M21 28l2 2 4-4" stroke="#7c5424" stroke-width="2" fill="none" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="ic-pole" viewBox="0 0 48 48">
-      <path d="M15 8l7 34M33 8l-7 34" stroke="#75808c" stroke-width="2.8" stroke-linecap="round"/>
-      <path d="M14 5l1.8 10M34 5l-1.8 10" stroke="#2f3a33" stroke-width="6" stroke-linecap="round"/>
-      <path d="M17 38h9M22 38h9" stroke="#2f3a33" stroke-width="2" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="ic-pouch" viewBox="0 0 48 48">
-      <rect x="8" y="13" width="32" height="27" rx="7" fill="#7f925b"/>
-      <path d="M8 20c0-4 3-7 7-7h18c4 0 7 3 7 7v3H8z" fill="#6a7c4a"/>
-      <rect x="21" y="21" width="6" height="6" rx="1.5" fill="#e9dfc7"/>
-    </symbol>
     <symbol id="bear-head" viewBox="0 0 64 64">
       <circle cx="32" cy="36" r="23" fill="#97633d"/>
       <path d="M9 25 C11 8 53 8 55 25 Z" fill="#6f7f48"/>
@@ -171,19 +92,19 @@
 
 <!-- ───── 자연 장면 ───── -->
 <div id="sky" aria-hidden="true">
-  <div class="sun"></div>
-  <div class="cloud" style="--s:1;   top:9%;  animation-duration:150s; animation-delay:-40s"></div>
-  <div class="cloud" style="--s:.65; top:17%; animation-duration:190s; animation-delay:-120s"></div>
-  <div class="cloud" style="--s:.8;  top:5%;  animation-duration:170s; animation-delay:-80s"></div>
-  <div class="cloud" style="--s:.5;  top:22%; animation-duration:210s; animation-delay:-10s"></div>
+  <div class="rays"></div><div class="sun"></div>
+  <canvas class="cloud" style="--s:1;   top:9%;  animation-duration:150s; animation-delay:-40s"></canvas>
+  <canvas class="cloud" style="--s:.65; top:17%; animation-duration:190s; animation-delay:-120s"></canvas>
+  <canvas class="cloud" style="--s:.8;  top:5%;  animation-duration:170s; animation-delay:-80s"></canvas>
+  <canvas class="cloud" style="--s:.5;  top:22%; animation-duration:210s; animation-delay:-10s"></canvas>
 </div>
 
-<div id="far" aria-hidden="true"><svg id="mountains" class="layer"></svg></div>
+<div id="far" aria-hidden="true"><canvas id="mountains" class="layer"></canvas></div>
 
 <div id="world">
-  <svg id="forestFar" class="layer" aria-hidden="true"></svg>
-  <svg id="forestNear" class="layer" aria-hidden="true"></svg>
-  <svg id="ground" class="layer" aria-hidden="true"></svg>
+  <canvas id="forestFar" class="layer" aria-hidden="true"></canvas>
+  <canvas id="ground" class="layer" aria-hidden="true"></canvas>
+  <canvas id="forestNear" class="layer" aria-hidden="true"></canvas>
   <div id="packShadow" aria-hidden="true"></div>
 
   <!-- 배낭 -->
@@ -250,7 +171,7 @@
 <canvas id="stage3d" aria-hidden="true"></canvas>
 
 <div id="worldFront" aria-hidden="true">
-  <svg id="frontGrass" class="layer"></svg>
+  <div id="frontGrass"><canvas class="layer sway a"></canvas><canvas class="layer sway b"></canvas><canvas class="layer sway c"></canvas></div>
   <div id="fx"></div>
 </div>
 
@@ -270,10 +191,16 @@
   <svg viewBox="0 0 64 64"><use href="#bear-head"/></svg><b>PACKING LAB</b>
 </button>
 
+<button id="menuBtn" type="button" aria-label="메뉴 열기" aria-haspopup="dialog">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+  <span>메뉴</span>
+</button>
+
 <header id="hud" aria-live="polite">
   <div class="hud-card">
     <div class="hud-label"><span>현재 총무게</span><b id="wTier" class="hud-tier"></b></div>
     <div class="hud-total"><span id="wTotal">0.00</span><em>kg</em></div>
+    <div class="hud-base" title="베이스웨이트: 물·식량·연료 같은 소모품을 뺀 무게 (배낭 포함)">베이스 <b id="wBase">0.00kg</b><span class="hb-dot">·</span>소모품 <b id="wCons">0.00kg</b></div>
     <div class="hud-gauge" aria-hidden="true"><i id="wBar"></i><s style="left:20%"></s><s style="left:40%"></s><s style="left:60%"></s><s style="left:80%"></s></div>
   </div>
 </header>
@@ -304,6 +231,10 @@
       <p id="tipText"></p>
     </div>
     <div class="trip-actions">
+      <button id="tripShare" type="button" class="share">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        배낭 카드 공유·저장
+      </button>
       <button id="tripAgain" type="button" class="primary">다시 꾸리기</button>
       <button id="tripNew" type="button">배낭 비우고 새로 꾸리기</button>
     </div>
@@ -331,16 +262,35 @@
       <button type="submit" class="primary">등록하기</button>
     </div>
   </form>
+  <div class="filter" id="filter">
+    <label class="f-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="m15.5 15.5 4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <input id="gearSearch" type="search" placeholder="장비 검색" enterkeyhint="search" autocomplete="off" aria-label="장비 검색">
+    </label>
+    <div class="f-chips" id="gearChips" role="group" aria-label="분류 필터"></div>
+  </div>
   <p class="panel-tip"><span class="tip-mouse">장비를 끌어다 배낭 위에 놓아보세요</span><span class="tip-touch">장비를 고른 뒤 배낭을 터치하거나 + 를 눌러요</span></p>
   <ul id="gearList"></ul>
 </aside>
+
+<!-- 공통 시트 (모바일: 아래에서 올라옴 / 데스크톱: 가운데 카드) -->
+<div id="sheet" hidden>
+  <div class="sh-back"></div>
+  <section class="sh-panel" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+    <div class="sh-grip" aria-hidden="true"></div>
+    <header class="sh-head"><h2 id="shTitle"></h2><button type="button" class="sh-close" aria-label="닫기">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></header>
+    <div class="sh-body"></div>
+    <footer class="sh-foot"></footer>
+  </section>
+</div>
 
 <div id="toast" role="status"></div>
 
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "./vendor/three/three.module.min.js",
+  "three/addons/": "./vendor/three/addons/"
 } }
 </script>
 <script type="module" src="app.js"></script>
