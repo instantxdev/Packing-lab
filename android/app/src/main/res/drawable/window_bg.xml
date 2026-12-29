@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 상태바·내비게이션 바 뒤에 비치는 색: 위는 하늘, 아래는 풀밭 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="#3B5733" /></item>
+    <item android:bottom="300dp"><color android:color="#66AFD9" /></item>
+</layer-list>

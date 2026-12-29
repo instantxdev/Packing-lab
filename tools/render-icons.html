@@ -4,7 +4,7 @@
 <script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import { buildGear } from '../gear3d.js';
+import { buildGear } from '../js/gear3d.js';
 const S = 192, r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 r.setSize(S * 2, S * 2); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.1;
 r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;

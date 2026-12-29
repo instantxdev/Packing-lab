@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PACKING LAB</string>
+    <string name="title_activity_main">PACKING LAB</string>
+    <string name="package_name">com.packinglab.app</string>
+    <string name="custom_url_scheme">com.packinglab.app</string>
+</resources>
