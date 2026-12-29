@@ -128,7 +128,7 @@ function velvet(color, sheen) {
   return m;
 }
 
-function buildBear() {
+export function buildBear() {
   const M = {
     fur: velvet(0xa3683c, 0xffc890), cream: velvet(0xfdebd0, 0xffffff), brow: std(0x5f361c, .9), iris: std(0x6b3a1c, .25), pink: std(0xf3aaa0, .7), pad: std(0xf6d9bd, .7),
     blush: new THREE.MeshStandardMaterial({ color: 0xff9a86, roughness: 1, transparent: true, opacity: .5, depthWrite: false }),

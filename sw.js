@@ -1,11 +1,11 @@
 // PACKING LAB – 오프라인 지원
 // 온라인: 항상 최신 파일을 먼저 받고 사본을 저장 / 오프라인: 저장해 둔 사본으로 실행
-const CACHE = 'packing-lab-v12';
+const CACHE = 'packing-lab-v13';
 const GEAR = ['shelter', 'shelter1', 'shelter2', 'sleep', 'mat', 'foam', 'stove', 'cook', 'gas', 'light', 'water', 'wear', 'chair', 'aid', 'food', 'pole', 'etc'];
 const SHELL = ['./', 'style.css', 'vendor/pretendard/pretendard.css',
   ...['main', 'platform', 'util', 'data', 'store', 'dom', 'ui', 'world', 'packing', 'depart', 'sheets', 'backup', 'alarm', 'scene', 'share', 'stage3d', 'gear3d'].map(n => `js/${n}.js`),
   'favicon.svg', 'manifest.webmanifest',
-  'vendor/three/three.module.min.js', 'vendor/three/addons/geometries/RoundedBoxGeometry.js', 'assets/app/icon-192.png', ...GEAR.map(g => `assets/gear/${g}.webp`)];
+  'vendor/three/three.module.min.js', 'vendor/three/addons/geometries/RoundedBoxGeometry.js', 'assets/app/icon-192.png', 'assets/app/bear.webp', ...GEAR.map(g => `assets/gear/${g}.webp`)];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
